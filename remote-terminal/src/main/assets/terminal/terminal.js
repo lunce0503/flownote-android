@@ -4,7 +4,7 @@
   const terminal = new Terminal({
     cursorBlink: true, fontSize: 14, fontFamily: 'monospace', scrollback: 3000,
     allowProposedApi: false, convertEol: false, disableStdin: true,
-    theme: { background: '#101214', foreground: '#e4e7e9', cursor: '#63d4b1', selectionBackground: '#346052' },
+    theme: { background: '#1d1c19', foreground: '#f5f1e8', cursor: '#8ed1b5', selectionBackground: '#4a4439' },
   });
   const fit = new FitAddon.FitAddon();
   terminal.loadAddon(fit);

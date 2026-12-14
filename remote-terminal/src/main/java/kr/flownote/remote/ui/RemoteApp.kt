@@ -4,9 +4,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -17,7 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -62,7 +65,10 @@ private fun ColumnScope.RemoteSessionScreen(model: RemoteViewModel, compact: Boo
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    if (!(compact && imeVisible)) TabRow(selectedTabIndex = if (model.codeOpen) 1 else 0) {
+    if (!(compact && imeVisible)) TabRow(
+        selectedTabIndex = if (model.codeOpen) 1 else 0,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         listOf("터미널", "코드").forEachIndexed { index, label ->
             Tab(selected = model.codeOpen == (index == 1), onClick = {
                 focus.clearFocus(); keyboard?.hide(); model.codeOpen = index == 1
@@ -107,11 +113,14 @@ private fun ColumnScope.TerminalScreen(model: RemoteViewModel, compact: Boolean)
     if (compact) {
         Text("${model.profile?.name ?: "터미널"} · ${model.state.detail}", maxLines = 1,
             overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 8.dp, vertical = 4.dp).testTag("connection-status"))
-    } else Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
+                .height(24.dp).padding(horizontal = 8.dp, vertical = 4.dp).testTag("connection-status"))
+    } else Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).heightIn(min = 50.dp),
+        verticalAlignment = Alignment.CenterVertically) {
         Tool(Icons.AutoMirrored.Filled.ArrowBack, "컴퓨터 목록") { editDialog = true }
         Column(Modifier.weight(1f)) {
-            Text(model.profile?.name ?: "터미널", maxLines = 1, style = MaterialTheme.typography.titleMedium)
+            Text(model.profile?.name ?: "터미널", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall)
             Text(model.state.detail, style = MaterialTheme.typography.labelSmall,
                 color = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.testTag("connection-status"))
@@ -132,6 +141,7 @@ private fun ColumnScope.TerminalScreen(model: RemoteViewModel, compact: Boolean)
         }
     }
     if (remember { TerminalView.supported() }) {
+        val frame = RoundedCornerShape(8.dp)
         AndroidView(factory = { ctx -> TerminalView(ctx, model::onBridge).also { view -> model.renderer = view.renderer } },
             update = { view ->
                 view.visibility = if (model.codeOpen) android.view.View.INVISIBLE else android.view.View.VISIBLE
@@ -141,7 +151,8 @@ private fun ColumnScope.TerminalScreen(model: RemoteViewModel, compact: Boolean)
                 if (model.renderer === view.renderer) model.renderer = null
                 view.release()
             },
-            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().testTag("terminal"))
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 2.dp else 8.dp)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, frame).clip(frame).testTag("terminal"))
     } else {
         Text("Android System WebView를 업데이트한 뒤 앱을 다시 실행하세요.", Modifier.weight(1f).padding(24.dp))
     }
@@ -149,7 +160,8 @@ private fun ColumnScope.TerminalScreen(model: RemoteViewModel, compact: Boolean)
     if (composeInput && !compact) {
         CommandInput(inputText, { inputText = it }, connected, ::submit, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer), verticalAlignment = Alignment.CenterVertically) {
       if (composeInput && compact) {
           CommandInput(inputText, { inputText = it }, connected, ::submit, Modifier.weight(1f).padding(start = 4.dp))
       }

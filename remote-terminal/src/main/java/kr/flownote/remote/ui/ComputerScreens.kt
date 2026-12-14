@@ -2,6 +2,7 @@ package kr.flownote.remote.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,12 +60,14 @@ fun ComputerHome(model: RemoteViewModel, onClose: () -> Unit) {
 private fun ComputerList(model: RemoteViewModel, add: () -> Unit, scan: () -> Unit, onClose: () -> Unit) {
     var deleting by remember { mutableStateOf<SavedHost?>(null) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).heightIn(min = 50.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Tool(Icons.AutoMirrored.Filled.ArrowBack, "원격 터미널 닫기", action = onClose)
-            Text("원격 터미널", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("원격 터미널", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Tool(Icons.Default.QrCodeScanner, "QR 등록", action = scan)
             Tool(Icons.Default.Add, "PC 추가", action = add)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text("컴퓨터 · ${model.catalog.hosts.size}", Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
         if (model.catalog.hosts.isEmpty()) {
             Text("저장된 컴퓨터 없음", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -114,9 +117,9 @@ private fun ComputerEditor(model: RemoteViewModel, invitation: PairingInvitation
         if (model.editingId == null && model.catalog.hosts.any { it.profile.endpoint == normalized }) replacing = connect else save(connect)
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
             Tool(Icons.AutoMirrored.Filled.ArrowBack, "컴퓨터 목록", !busy, back)
-            Text("원격 터미널", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("원격 터미널", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Tool(Icons.Default.QrCodeScanner, "QR 등록", !busy, scan)
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
