@@ -15,6 +15,10 @@ jobs:
         with:
           packages: 'platform-tools emulator system-images;android-35;google_apis;x86_64'
           log-accepted-android-sdk-licenses: false
+      - name: Install emulator runtime libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libpulse0 libgl1 libegl1
       - name: Boot an isolated Android 15 emulator
         run: |
           test -e /dev/kvm
