@@ -72,13 +72,17 @@ function resumed() {
     .split('\n').filter(line => /topResumedActivity|mResumedActivity/.test(line)).join('\n');
 }
 try {
-  await message('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.origin === ${JSON.stringify(origin)}) {
+  await eventually('The staging WebView document did not load', () => evaluate(`location.origin === ${JSON.stringify(origin)} && document.readyState !== 'loading'`));
+  await evaluate(`(() => {
     const id = 'terminal-upgrade-qa';
     localStorage.setItem('flownote_auth_user',JSON.stringify({id,username:'qa',nickname:'Synthetic',email:'qa@example.invalid',role:'USER'}));
     localStorage.setItem('flownote.device-mode:' + id,'device');
-  }` });
-  await message('Page.navigate', { url: origin + '/canvas' });
-  await eventually('Updated stage app shell not detected', () => evaluate("document.documentElement.dataset.androidApp === 'true'"));
+    setTimeout(() => location.assign('/canvas'), 0);
+    return true;
+  })()`);
+  await eventually('Updated app did not render the device workspace', () => evaluate(
+    "location.pathname === '/canvas' && document.documentElement.dataset.androidApp === 'true' && Boolean(document.querySelector('.workspace-tab-bar'))"
+  ));
   await tap('button', '탭 추가');
   await tap('dialog[open] button', '원격 터미널');
   await eventually('The workspace terminal tab did not open', () => evaluate("location.pathname === '/canvas/tools/terminal'"));
@@ -88,6 +92,18 @@ try {
   await eventually('Native back did not return to the app', async () => resumed().includes('com.flownote.mobile.MainActivity'));
   assert.equal(await evaluate('location.pathname'), '/canvas/tools/terminal');
   console.log('PASS Android WebView tap opened the native terminal and Back returned to the workspace terminal tab.');
+} catch (error) {
+  const diagnostics = await evaluate(`({
+    path: location.pathname,
+    title: document.title,
+    android: document.documentElement.dataset.androidApp,
+    workspace: Boolean(document.querySelector('.workspace-tab-bar')),
+    headings: [...document.querySelectorAll('h1')].map(node => node.textContent),
+    links: [...document.querySelectorAll('nav a')].map(node => node.getAttribute('href')),
+    hasDeviceProfile: localStorage.getItem('flownote.device-mode:terminal-upgrade-qa') === 'device'
+  })`).catch(() => ({}));
+  console.error('Staging WebView state:', diagnostics);
+  throw error;
 } finally {
   socket.close();
 }
