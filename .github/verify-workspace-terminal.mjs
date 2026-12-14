@@ -10,8 +10,8 @@ const findTarget = async () => {
   const targets = await response.json();
   return targets.find(target => target.type === 'page' && target.url.startsWith(origin));
 };
-async function eventually(description, check) {
-  for (let attempt = 0; attempt < 80; attempt++) {
+async function eventually(description, check, attempts = 80) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const value = await check().catch(() => undefined);
     if (value) return value;
     await delay(500);
@@ -71,10 +71,11 @@ function resumed() {
   return execFileSync('adb', ['shell', 'dumpsys', 'activity', 'activities'], { encoding: 'utf8' })
     .split('\n').filter(line => /topResumedActivity|mResumedActivity/.test(line)).join('\n');
 }
-async function tapNativeClose() {
+async function tapNative(label) {
   execFileSync('adb', ['shell', 'uiautomator', 'dump', '/sdcard/terminal-workspace-ui.xml'], { timeout: 12000 });
   const xml = execFileSync('adb', ['shell', 'cat', '/sdcard/terminal-workspace-ui.xml'], { encoding: 'utf8', timeout: 5000 });
-  const node = xml.match(/<node\b[^>]*content-desc="원격 터미널 닫기"[^>]*>/)?.[0];
+  const node = [...xml.matchAll(/<node\b[^>]*>/g)].map(match => match[0])
+    .find(value => value.includes(`content-desc="${label}"`));
   const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   if (!bounds) return false;
   const [left, top, right, bottom] = bounds.slice(1).map(Number);
@@ -100,7 +101,8 @@ try {
   await tap('a', 'PC 연결 열기');
   await eventually('The user gesture did not open the native terminal', async () => resumed().includes('kr.flownote.remote.RemoteTerminalActivity'));
   console.log('PASS trusted WebView touch opened the native terminal activity.');
-  await eventually('The native Close control did not appear', tapNativeClose);
+  await eventually('The initial PC editor did not show its computer list control', () => tapNative('컴퓨터 목록'), 12);
+  await eventually('The computer list did not show its terminal close control', () => tapNative('원격 터미널 닫기'), 12);
   await eventually('The native Close control did not return to the app', async () =>
     /com\.flownote\.mobile\.staging\/(?:com\.flownote\.mobile\.)?\.?(?:MainActivity)\b/.test(resumed()));
 
