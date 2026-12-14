@@ -26,7 +26,11 @@ jobs:
           emulator="$ANDROID_HOME/emulator/emulator"
           "$emulator" -version
           "$emulator" -accel-check
-          echo no | avdmanager create avd --name fot-terminal-qa --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/fot-terminal-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name fot-terminal-qa --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 --path "$ANDROID_AVD_HOME/fot-terminal-qa.avd"
+          avdmanager list avd
+          "$emulator" -list-avds | grep -x fot-terminal-qa
           emulator_log="$RUNNER_TEMP/fot-emulator.log"
           "$emulator" @fot-terminal-qa -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader -feature -Vulkan -accel on -memory 3072 -cores 4 -camera-back none -camera-front none > "$emulator_log" 2>&1 &
           emulator_pid=$!
