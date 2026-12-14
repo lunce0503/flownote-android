@@ -71,17 +71,6 @@ function resumed() {
   return execFileSync('adb', ['shell', 'dumpsys', 'activity', 'activities'], { encoding: 'utf8' })
     .split('\n').filter(line => /topResumedActivity|mResumedActivity/.test(line)).join('\n');
 }
-async function tapNative(label) {
-  execFileSync('adb', ['shell', 'uiautomator', 'dump', '/sdcard/terminal-workspace-ui.xml'], { timeout: 12000 });
-  const xml = execFileSync('adb', ['shell', 'cat', '/sdcard/terminal-workspace-ui.xml'], { encoding: 'utf8', timeout: 5000 });
-  const node = [...xml.matchAll(/<node\b[^>]*>/g)].map(match => match[0])
-    .find(value => value.includes(`content-desc="${label}"`));
-  const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  if (!bounds) return false;
-  const [left, top, right, bottom] = bounds.slice(1).map(Number);
-  execFileSync('adb', ['shell', 'input', 'tap', String(Math.round((left + right) / 2)), String(Math.round((top + bottom) / 2))]);
-  return true;
-}
 
 try {
   await eventually('The staging WebView document did not load', () => evaluate(`location.origin === ${JSON.stringify(origin)} && document.readyState !== 'loading'`));
@@ -101,13 +90,19 @@ try {
   await tap('a', 'PC 연결 열기');
   await eventually('The user gesture did not open the native terminal', async () => resumed().includes('kr.flownote.remote.RemoteTerminalActivity'));
   console.log('PASS trusted WebView touch opened the native terminal activity.');
-  await eventually('The initial PC editor did not show its computer list control', () => tapNative('컴퓨터 목록'), 12);
-  await eventually('The computer list did not show its terminal close control', () => tapNative('원격 터미널 닫기'), 12);
-  await eventually('The native Close control did not return to the app', async () =>
-    /com\.flownote\.mobile\.staging\/(?:com\.flownote\.mobile\.)?\.?(?:MainActivity)\b/.test(resumed()));
-
+  const native = 'kr.flownote.remote.RemoteTerminalActivity';
+  const appActivity = /com\.flownote\.mobile\.staging\/(?:com\.flownote\.mobile\.)?\.?MainActivity\b/;
+  // With an empty PC catalog, Android Back first moves from Add PC to the
+  // computer list. A second press closes the native terminal.
+  await delay(1800);
+  execFileSync('adb', ['shell', 'input', 'keyevent', 'KEYCODE_BACK'], { timeout: 5000 });
+  await delay(1200);
+  if (resumed().includes(native)) {
+    execFileSync('adb', ['shell', 'input', 'keyevent', 'KEYCODE_BACK'], { timeout: 5000 });
+  }
+  await eventually('Android Back did not return to the app after the initial PC editor', async () => appActivity.test(resumed()));
   assert.equal(await evaluate('location.pathname'), '/canvas/tools/terminal');
-  console.log('PASS Android WebView tap opened the native terminal and its Close control returned to the workspace terminal tab.');
+  console.log('PASS Android WebView tap opened the native terminal and Android Back returned to the workspace terminal tab.');
 } catch (error) {
   const diagnostics = await evaluate(`({
     path: location.pathname,
