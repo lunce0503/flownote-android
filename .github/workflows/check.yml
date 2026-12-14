@@ -19,13 +19,34 @@ jobs:
         run: |
           test -e /dev/kvm
           sudo chmod 0666 /dev/kvm
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -version
+          "$emulator" -accel-check
           echo no | avdmanager create avd --name fot-terminal-qa --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
-          "${ANDROID_HOME}/emulator/emulator" @fot-terminal-qa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > "$RUNNER_TEMP/fot-emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
-          timeout 180 sh -c 'until test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1; do sleep 2; done'
-          adb shell input keyevent 82
+          emulator_log="$RUNNER_TEMP/fot-emulator.log"
+          "$emulator" @fot-terminal-qa -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader -feature -Vulkan -accel on -memory 3072 -cores 4 -camera-back none -camera-front none > "$emulator_log" 2>&1 &
+          emulator_pid=$!
+          for iteration in $(seq 1 120); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              wait "$emulator_pid" || true
+              tail -120 "$emulator_log"
+              exit 1
+            fi
+            if test "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1; then
+              adb shell input keyevent 82
+              exit 0
+            fi
+            sleep 3
+          done
+          adb devices -l
+          tail -120 "$emulator_log"
+          exit 1
       - name: Verify installed app update and native terminal entry
         run: .github/verify-workspace-terminal.sh
       - name: Stop the test emulator
         if: always()
-        run: adb emu kill || true
+        run: |
+          adb emu kill || true
+          if test -f "$RUNNER_TEMP/fot-emulator.log"; then
+            tail -60 "$RUNNER_TEMP/fot-emulator.log"
+          fi
