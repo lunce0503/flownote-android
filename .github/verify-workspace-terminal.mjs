@@ -71,7 +71,7 @@ function resumed() {
   return execFileSync('adb', ['shell', 'dumpsys', 'activity', 'activities'], { encoding: 'utf8' })
     .split('\n').filter(line => /topResumedActivity|mResumedActivity/.test(line)).join('\n');
 }
-function tapNativeClose() {
+async function tapNativeClose() {
   execFileSync('adb', ['shell', 'uiautomator', 'dump', '/sdcard/terminal-workspace-ui.xml'], { timeout: 12000 });
   const xml = execFileSync('adb', ['shell', 'cat', '/sdcard/terminal-workspace-ui.xml'], { encoding: 'utf8', timeout: 5000 });
   const node = xml.match(/<node\b[^>]*content-desc="원격 터미널 닫기"[^>]*>/)?.[0];
